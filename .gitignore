@@ -10,3 +10,10 @@ Thumbs.db
 # Logs e temporários
 *.log
 .tmp/
+
+# Laboratório de segurança (banco criado em tempo de execução)
+lab/*.db
+__pycache__/
+
+# Memória pessoal do estudante (não publicar)
+dio-agent-memory.md

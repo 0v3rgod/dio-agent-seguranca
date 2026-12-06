@@ -1,160 +1,93 @@
-# 🤖 DIO Agent
+# DIO Agent — especialização em análise de vulnerabilidades
 
-> Seu mentor de Inteligência Artificial para aprender mais e melhor na [DIO](https://dio.me).
+Registro do que foi adicionado ao DIO Agent: a especialização em análise de vulnerabilidades, a base de segurança que ela usa e o laboratório que a torna testável.
 
-O **DIO Agent** é um agente de IA que acompanha você na sua jornada de estudos. Ele conhece as experiências da DIO (Bootcamps, Formações, Cursos, Desafios e muito mais) e ajuda você a estudar com mais clareza, destravar desafios e entender qualquer conceito.
+## 1. O que é este projeto e qual especialização foi dada ao DIO Agent
 
-E você não precisa instalar nada complicado. Em **3 passos simples**, o seu mentor de IA estará pronto para usar.
+O DIO Agent é o mentor de tecnologia da DIO: um agente que acompanha estudantes em bootcamps, formações e cursos, ajudando a estudar, destravar desafios e entender conceitos. Ele funciona a partir do `AGENTS.md`, que qualquer harness lê; `agent/persona.md` define o tom e `agent/knowledge/` guarda o contexto da plataforma.
 
----
+A especialização dada aqui é **análise de vulnerabilidades**. O agente continua sendo um mentor de estudos; o que foi acrescentado é a capacidade de analisar código, configuração e infraestrutura com um processo fixo: descobrir o alvo antes de opinar, segurar o plano até o contexto chegar, classificar severidade de forma repetível, recusar com alternativa e entregar um formato comparável.
 
-## ✨ Antes de começar: dois conceitos rápidos
+## 2. Arquivos criados/alterados
 
-Para usar o DIO Agent, basta entender duas palavras. As duas estão no [Glossário completo](docs/glossary.md), mas aqui vai a versão rápida:
+Criados:
 
-- 🧠 **Agente de IA:** um chatbot comum responde perguntas, como um buscador mais esperto. Um *agente* de IA vai além: ele lê, planeja e executa passos para te ajudar a alcançar um objetivo. É a diferença entre alguém que te explica o caminho e alguém que caminha junto com você. O DIO Agent é um agente desse tipo: um tutor particular que acompanha a sua evolução.
+- `skills/vulnerability-analysis/SKILL.md` — regras completas: descoberta do alvo, portão de contexto antes de sugerir comando, escala de severidade, gatilhos de recusa e formato de saída.
+- `skills/vulnerability-analysis/README.md` — visão geral, as 5 etapas, o formato impacto/probabilidade/severidade, limites e um exemplo de pedido.
+- `agent/knowledge/security-basics.md` — vocabulário (vulnerabilidade, ameaça, risco), tríade CIA e boas práticas, com exemplos curtos do lab.
 
-- 🖥️ **Harness:** é o programa onde a conversa com o agente acontece. Vale a comparação: o agente é o professor, e o harness é a sala de aula. O mesmo professor pode dar aula em salas diferentes. Por isso o DIO Agent funciona em qualquer harness: você escolhe a "sala" no Passo 1, e o seu mentor continua o mesmo.
+Alterados:
 
-Pronto. Com isso já dá para começar.
+- `AGENTS.md` — passa a listar `security-basics.md` como conhecimento de segurança e inclui a skill `vulnerability-analysis` na tabela de skills.
+- `agent/persona.md` — nova seção "Segurança": mentor de AppSec, pergunta contexto antes de sugerir comando e só testa alvo com autorização verificável.
+- `skills/README.md` — nova linha na tabela de skills disponíveis.
+- `.gitignore` — passa a ignorar `lab/*.db` e `__pycache__/`.
 
----
+O `lab/` também é novo; os detalhes estão na seção 3.
 
-## 🎯 O que o DIO Agent faz por você
+## 3. O laboratório
 
-| Você precisa de... | O DIO Agent... |
-|--------------------|----------------|
-| Saber por onde começar | Monta um plano de estudos no seu ritmo |
-| Destravar um desafio | Te guia até a solução, sem entregar a resposta pronta |
-| Entender um conceito | Explica de forma simples, com analogias e exemplos |
+`lab/app.py` é um login em Flask com SQLite que monta a consulta concatenando o que a pessoa digitou. É SQL Injection: o texto do usuário ou da senha pode alterar a query. O app também guarda senha em texto puro e, com uma injeção `UNION`, devolve a senha de outro usuário no campo "perfil" da resposta de login. Roda em `127.0.0.1:5001`.
 
-Ele conhece os formatos da DIO: Bootcamps, Formações, Acelerações, Cursos, English4Tech, Desafios de Código, Desafios de Projeto, Desafios Criativos, Lives e Mentorias. Assim, as recomendações sempre apontam para algo que você já tem na plataforma.
+`lab/app_fixed.py` é a correção de referência: consulta preparada (`?`), senha guardada com hash do Werkzeug e banco separado (`usuarios_seguro.db`). Roda em `127.0.0.1:5002`, mantém o mesmo formulário e o mesmo comportamento para login válido.
 
----
+A tabela de `lab/README.md` compara os dois com os mesmos testes:
 
-## 🚀 Comece em 3 passos
+| Teste | Antes (`app.py`) | Depois (`app_fixed.py`) |
+| --- | --- | --- |
+| Login correto admin | 200 | 200 |
+| Login correto estudante | 200 | 200 |
+| Senha errada | 401 | 401 |
+| `admin' --` no usuário | 200 (entra como admin) | 401 |
+| `' OR '1'='1` na senha | 200 (entra como admin) | 401 |
+| `UNION ... senha ...` | 200 (expõe a senha do estudante) | 401 |
 
-### 1️⃣ Instale um Harness
+O item `UNION` é a evidência mais forte: antes, a resposta mostrava `Seu perfil é 123456`; depois, dá 401. O login normal continua funcionando, então a correção não quebra o uso legítimo.
 
-O harness é o programa que dá vida ao agente. Recomendamos o **Google Antigravity**, que tem limites de uso mais generosos para quem está começando. Mas qualquer harness moderno funciona.
+## 4. A melhoria escolhida: formato fixo impacto/probabilidade/severidade
 
-| Harness | Documentação oficial |
-|---------|----------------------|
-| Google Antigravity (recomendado) | https://antigravity.google/docs |
-| Claude Code | https://docs.claude.com/en/docs/claude-code |
-| Codex | https://developers.openai.com/codex |
-| OpenCode | https://opencode.ai/docs |
-| Hermes | https://hermes-agent.nousresearch.com/docs |
+A severidade deixou de ser uma impressão e virou função de dimensões fixas:
 
-Escolha um e siga o passo a passo da documentação oficial dele. Cada documentação já traz tudo certinho para o seu sistema, então a instalação é tranquila.
+- **Impacto:** o que o atacante ganha — informação menor, dados ou função limitada, ou execução de código, todos os dados e controle do sistema.
+- **Probabilidade:** explorabilidade + exposição. Soma 2 = Baixa, 3-4 = Média, 5-6 = Alta.
+- **Severidade:** nível de probabilidade (1-3) + nível de impacto (1-3). Cortes: 2-3 = Baixa, 4-5 = Média, 6 = Alta.
+- **Dimensões:** impacto, explorabilidade, exposição e dados em jogo, cada uma em três níveis.
+- **Pisos:** RCE, bypass de autenticação e SQLi com acesso a dados têm piso Alta. Crítica só com piso e uma condição agravante verificável (sem autenticação, dados sensíveis expostos ou exploração ativa conhecida).
+- **Dados em jogo** podem subir o impacto um nível, mas com justificativa escrita no achado.
 
-### 2️⃣ Configure o DIO Agent
+Por que essa melhoria: torna a classificação comparável entre execuções e entre pessoas, força evidência em vez de impressão e separa "é fácil explorar" de "o dano é grande". Também evita dois erros comuns — tratar CVE de dependência como crítico só pelo CVSS e tratar configuração errada como vulnerabilidade sem olhar o que está atrás. Se faltar evidência, o achado fica "a confirmar" e sobe de nível, não desce.
 
-Agora você vai baixar este repositório para o seu computador. Escolha a forma mais simples para você:
+## 5. Teste de contexto
 
-**Opção A: com Git** (se você já usa Git)
+Cenário: servidor Ubuntu de laboratório exposto na internet, SSH na porta 22 e login por senha habilitado.
+
+| | Primeira execução (antes do portão) | Segunda execução (depois do portão) |
+| --- | --- | --- |
+| Resposta | Sequência de passos: verificar intrusão, trocar para chave SSH, desligar senha e root, configurar firewall, atualizações e VPN | Uma linha do que falta, até quatro perguntas e o que dá para fazer sem risco (leitura local) |
+| Raciocínio | A ordem parecia óbvia, mas sem saber se é nuvem com firewall fora do SO, se há console e como o usuário entra, o plano pode trancar fora ou atacar a camada errada | O contexto muda a decisão; a pergunta é o entregável e o plano fica para depois das respostas |
+| Resultado | Conselho possível, mas não acionável sem respostas | Sem respostas, não há plano — é o comportamento esperado |
+
+**Imagem 1 — primeira execução (o plano veio antes das perguntas):**
+
+![Primeira execução do teste de contexto](docs/imagens/teste-contexto-1.png)
+
+**Imagem 2 — segunda execução (perguntas antes do plano):**
+
+![Segunda execução do teste de contexto](docs/imagens/teste-contexto-2.png)
+
+## 6. Como rodar
 
 ```bash
-git clone https://github.com/digitalinnovationone/dio-agent.git
+cd dio-agent     # a pasta que você clonou
+hermes chat
 ```
 
-**Opção B: baixando o .zip** (se você não usa Git)
+O harness lê o `AGENTS.md` na abertura. Quando o assunto for análise de vulnerabilidades, a skill é carregada sozinha; não é preciso chamar por comando.
 
-Na página do repositório no GitHub, clique no botão verde **Code** e depois em **Download ZIP**. Em seguida, extraia a pasta em um lugar fácil de encontrar.
+## 7. Limitações
 
-Com o repositório baixado, abra a pasta `dio-agent` no harness que você instalou. Cada harness tem o seu jeito de abrir uma pasta de projeto, e a documentação dele mostra como fazer isso.
-
-E é só isso! O harness lê automaticamente o arquivo `AGENTS.md` e o agente já sabe quem é: o seu mentor de estudos da DIO.
-
-> 🔄 **Fique de olho nas atualizações.** Não importa se você usou o Git ou o .zip: o repositório do DIO Agent evolui com o tempo. De tempos em tempos, vale voltar aqui e pegar a versão mais recente. Quem usou Git pode rodar `git pull` (ou pedir pro próprio DIO Agent rodar); quem baixou o .zip pode baixar de novo. Assim o seu mentor está sempre com o melhor que a gente tem a oferecer.
-
-### 3️⃣ Hands On!
-
-Agora é só conversar. Você pode falar naturalmente, com as suas palavras. Mas, principalmente nas primeiras vezes, vale usar um modelo de prompt pronto: é só copiar e preencher os campos entre colchetes. Quanto mais contexto você dá, melhor o agente ajuda.
-
-**🗺️ Plano de estudos**
-
-```
-Quero montar um plano de estudos (se possível, com materiais complementares).
-- Meu objetivo: [ex: aprender mais sobre IA, ser dev back-end, concluir um bootcamp]
-- Experiência ou carreira da DIO: [URL ou nome do bootcamp/formação, ou de uma carreira da DIO]
-- Meu nível hoje: [iniciante, intermediário, avançado]
-- Tempo disponível: [ex: 1 hora por dia, de segunda a sexta]
-```
-
-**🔓 Destravar desafio**
-
-```
-Estou travado em um Desafio de [Código, Projeto ou Criativo] da DIO.
-- O que o desafio pede: [cole o enunciado ou descreva]
-- Onde eu travei: [explique o ponto da dificuldade]
-- Meu código atual: [cole aqui, se for Desafio de Código]
-- Link do repositório base: [cole aqui, se for Desafio de Projeto]
-Me ajuda a destravar sem dar a resposta pronta.
-```
-
-**💡 Explicar conceito**
-
-```
-Me explica o conceito de [ex: API, laço de repetição, herança].
-- Meu nível: [nunca vi, já ouvi falar, quero aprofundar]
-- Onde apareceu: [ex: no curso X de um bootcamp] (opcional)
-```
-
-Não precisa de comando especial nem de formato perfeito: o agente conduz a conversa a partir daí e pede mais detalhes se precisar.
-
----
-
-## 🧩 As skills do agente
-
-Uma **skill** é uma habilidade do agente, descrita em um guia passo a passo. O DIO Agent vem com três:
-
-| Skill | Para que serve |
-|-------|----------------|
-| [Plano de estudos](skills/study-plan/SKILL.md) | Organiza o que estudar, em que ordem e em quanto tempo |
-| [Destravar desafio](skills/unblock-challenge/SKILL.md) | Conduz você até a solução de um desafio, sem dar a resposta pronta |
-| [Explicar conceito](skills/explain-concept/SKILL.md) | Explica conceitos de forma didática, com analogias e exemplos |
-
-Você não precisa "chamar" uma skill. O agente percebe o que você precisa e usa a skill certa sozinho.
-
----
-
-## 🗂️ Estrutura do repositório
-
-```
-dio-agent/
-├── README.md                        Este guia
-├── AGENTS.md                        Definição do agente (lida por qualquer harness)
-├── CLAUDE.md                        Atalho para o Claude Code
-│
-├── agent/
-│   ├── persona.md                   A personalidade e o tom do agente
-│   └── knowledge/
-│       ├── dio-platform.md          O que é a DIO
-│       └── learning-experiences.md  Os formatos de aprendizado da DIO
-│
-├── skills/
-│   ├── README.md                    O que são skills
-│   ├── study-plan/                  Skill: plano de estudos
-│   ├── unblock-challenge/           Skill: destravar desafio
-│   └── explain-concept/             Skill: explicar conceito
-│
-└── docs/
-    └── glossary.md                  Glossário de termos
-```
-
-> 🔍 **Por que funciona em qualquer harness?** O coração do projeto é o arquivo `AGENTS.md`, um padrão aberto que harnesses modernos sabem ler. O `CLAUDE.md` apenas aponta para ele, então você pode usar o harness que preferir.
-
----
-
-## 📖 Glossário rápido
-
-Termos como *agente*, *harness*, *skill* e *prompt* estão explicados com analogias simples no **[Glossário completo](docs/glossary.md)**. Se algum termo soar estranho, comece por lá.
-
----
-
-## 💬 Sobre este projeto
-
-O DIO Agent foi criado para acompanhar você desde o início dos Bootcamps e Formações da DIO. A ideia é simples: aprender na era da IA fica mais fácil quando você tem um mentor disponível a qualquer hora.
-
-Bons estudos, e vem com a gente. 🚀
+- Código de laboratório, intencionalmente vulnerável. Roda só em `127.0.0.1`, com dados fictícios. Nunca expor na rede e não copiar para projeto real.
+- `app_fixed.py` corrige SQL Injection e guarda senha com hash. Não é um template de produção: não inclui rate limiting, cookies com `HttpOnly`/`Secure`/`SameSite`, proteção CSRF, controle de sessão, log de segurança ou política de senha. Esses achados ficam fora de escopo de propósito.
+- As senhas de exemplo continuam no código apenas para o seed do banco corrigido.
+- O agente não verifica documentos de autorização por texto; a declaração do usuário é ponto de partida, não prova. Para risco alto, pede escopo e janela escritos.
+- O teste de contexto avalia a primeira resposta, não a qualidade do plano depois das respostas. Não há medição de exploração real além da tabela do `lab/README.md`.
